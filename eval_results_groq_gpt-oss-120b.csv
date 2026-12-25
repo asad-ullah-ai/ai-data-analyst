@@ -1,0 +1,240 @@
+question,status,seconds,model_sql,gold_sql,error
+How many customers do we have?,correct,1.64,"SELECT COUNT(*) AS total_customers
+FROM customers;",SELECT COUNT(*) AS customers FROM customers,
+How many orders were cancelled?,correct,0.39,"SELECT COUNT(*) AS cancelled_orders
+FROM orders
+WHERE status = 'cancelled';",SELECT COUNT(*) AS cancelled_orders FROM orders WHERE status='cancelled',
+How many products are in each category?,correct,0.34,"SELECT
+    category,
+    COUNT(*) AS product_count
+FROM products
+GROUP BY category
+ORDER BY category;","SELECT category, COUNT(*) AS products FROM products GROUP BY category",
+What is the most expensive product?,lenient,0.35,"SELECT
+    product_id,
+    name,
+    category,
+    price AS product_price
+FROM products
+ORDER BY price DESC
+LIMIT 1;","SELECT name, price FROM products ORDER BY price DESC LIMIT 1",
+How many customers are from Lahore?,correct,0.41,"SELECT COUNT(*) AS lahore_customers
+FROM customers
+WHERE city = 'Lahore';",SELECT COUNT(*) AS lahore_customers FROM customers WHERE city='Lahore',
+What is the average product price per category?,correct,0.34,"SELECT
+    category,
+    AVG(price) AS avg_price
+FROM
+    products
+GROUP BY
+    category
+ORDER BY
+    category;","SELECT category, ROUND(AVG(price),2) AS avg_price FROM products GROUP BY category",
+How many orders are in each status?,correct,0.47,"SELECT
+    status AS order_status,
+    COUNT(*) AS order_count
+FROM orders
+GROUP BY status
+ORDER BY order_status;","SELECT status, COUNT(*) AS orders FROM orders GROUP BY status",
+What is the total revenue from delivered orders?,correct,0.35,"SELECT 
+    SUM(oi.quantity * p.price) AS total_revenue
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+JOIN products p ON oi.product_id = p.product_id
+WHERE o.status = 'delivered';","SELECT ROUND(SUM(oi.quantity*p.price),2) AS revenue FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered'",
+Which category earns the most revenue from delivered orders?,correct,0.62,"SELECT 
+    p.category AS category,
+    SUM(oi.quantity * p.price) AS revenue
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+JOIN products p ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+GROUP BY p.category
+ORDER BY revenue DESC
+LIMIT 1;","SELECT p.category, ROUND(SUM(oi.quantity*p.price),2) AS revenue FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY p.category ORDER BY revenue DESC LIMIT 1",
+Top 5 products by units sold in delivered orders,lenient,0.58,"SELECT 
+    p.product_id,
+    p.name AS product_name,
+    SUM(oi.quantity) AS total_units_sold
+FROM products p
+JOIN order_items oi ON p.product_id = oi.product_id
+JOIN orders o ON oi.order_id = o.order_id
+WHERE o.status = 'delivered'
+GROUP BY p.product_id, p.name
+ORDER BY total_units_sold DESC
+LIMIT 5;","SELECT p.name, SUM(oi.quantity) AS units FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY p.product_id ORDER BY units DESC LIMIT 5",
+Which city has the most customers?,correct,0.45,"SELECT
+    city,
+    COUNT(*) AS customer_count
+FROM customers
+GROUP BY city
+ORDER BY customer_count DESC
+LIMIT 1;","SELECT city, COUNT(*) AS customers FROM customers GROUP BY city ORDER BY customers DESC LIMIT 1",
+Monthly revenue from delivered orders in 2025,correct,0.63,"SELECT 
+    strftime('%Y-%m', o.order_date) AS month,
+    SUM(oi.quantity * p.price) AS revenue
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+JOIN products p ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+  AND strftime('%Y', o.order_date) = '2025'
+GROUP BY month
+ORDER BY month;","SELECT strftime('%Y-%m', o.order_date) AS month, ROUND(SUM(oi.quantity*p.price),2) AS revenue FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' AND strftime('%Y', o.order_date)='2025' GROUP BY month ORDER BY month",
+How many customers have never placed an order?,correct,0.3,"SELECT COUNT(*) AS customers_never_ordered
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+WHERE o.order_id IS NULL;",SELECT COUNT(*) AS customers_without_orders FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.customer_id),
+Top 3 customers by total spend on delivered orders,lenient,0.69,"SELECT 
+    c.customer_id,
+    c.name,
+    SUM(oi.quantity * p.price) AS total_spend
+FROM customers c
+JOIN orders o ON c.customer_id = o.customer_id
+JOIN order_items oi ON o.order_id = oi.order_id
+JOIN products p ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+GROUP BY c.customer_id, c.name
+ORDER BY total_spend DESC
+LIMIT 3;","SELECT c.name, ROUND(SUM(oi.quantity*p.price),2) AS spend FROM customers c JOIN orders o ON o.customer_id=c.customer_id JOIN order_items oi ON oi.order_id=o.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY c.customer_id ORDER BY spend DESC LIMIT 3",
+"What is the return rate, as a percentage of all orders?",correct,0.43,"SELECT 
+    ROUND(
+        100.0 * COUNT(CASE WHEN status = 'returned' THEN 1 END) 
+        / NULLIF(COUNT(*), 0), 
+    2) AS return_rate_pct
+FROM orders;","SELECT ROUND(100.0*SUM(status='returned')/COUNT(*),2) AS return_rate_pct FROM orders",
+Average order value for delivered orders,correct,0.45,"SELECT 
+    AVG(order_total) AS average_order_value
+FROM (
+    SELECT 
+        o.order_id,
+        SUM(oi.quantity * p.price) AS order_total
+    FROM orders o
+    JOIN order_items oi ON o.order_id = oi.order_id
+    JOIN products p ON oi.product_id = p.product_id
+    WHERE o.status = 'delivered'
+    GROUP BY o.order_id
+) AS delivered_orders;","SELECT ROUND(AVG(t),2) AS avg_order_value FROM (SELECT SUM(oi.quantity*p.price) AS t FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY o.order_id)",
+"Revenue by city from delivered orders, highest first",correct,0.51,"SELECT 
+    c.city AS city,
+    SUM(oi.quantity * p.price) AS total_revenue
+FROM orders o
+JOIN customers c      ON o.customer_id = c.customer_id
+JOIN order_items oi   ON o.order_id = oi.order_id
+JOIN products p       ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+GROUP BY c.city
+ORDER BY total_revenue DESC;","SELECT c.city, ROUND(SUM(oi.quantity*p.price),2) AS revenue FROM customers c JOIN orders o ON o.customer_id=c.customer_id JOIN order_items oi ON oi.order_id=o.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY c.city ORDER BY revenue DESC",
+Which product has the fewest units sold in delivered orders?,lenient,0.6,"SELECT 
+    p.product_id,
+    p.name AS product_name,
+    SUM(oi.quantity) AS units_sold
+FROM order_items AS oi
+JOIN orders AS o ON oi.order_id = o.order_id
+JOIN products AS p ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+GROUP BY p.product_id, p.name
+ORDER BY units_sold ASC
+LIMIT 1;","SELECT p.name, SUM(oi.quantity) AS units FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY p.product_id ORDER BY units ASC LIMIT 1",
+How many orders were placed in each year?,wrong,0.4,"SELECT 
+    strftime('%Y', order_date) AS year,
+    COUNT(*) AS order_count
+FROM orders
+WHERE status = 'delivered'
+GROUP BY year
+ORDER BY year;","SELECT strftime('%Y', order_date) AS year, COUNT(*) AS orders FROM orders GROUP BY year ORDER BY year",
+Which month in 2025 had the most delivered orders?,correct,0.5,"SELECT 
+    strftime('%Y-%m', order_date) AS month,
+    COUNT(*) AS delivered_orders
+FROM orders
+WHERE status = 'delivered'
+  AND strftime('%Y', order_date) = '2025'
+GROUP BY month
+ORDER BY delivered_orders DESC
+LIMIT 1;","SELECT strftime('%Y-%m', order_date) AS month, COUNT(*) AS orders FROM orders WHERE status='delivered' AND strftime('%Y', order_date)='2025' GROUP BY month ORDER BY orders DESC LIMIT 1",
+Average number of items per order,wrong,0.5,"SELECT AVG(items_per_order) AS avg_items_per_order
+FROM (
+    SELECT o.order_id,
+           SUM(oi.quantity) AS items_per_order
+    FROM orders o
+    JOIN order_items oi ON o.order_id = oi.order_id
+    WHERE o.status = 'delivered'
+    GROUP BY o.order_id
+) sub;","SELECT ROUND(AVG(n),2) AS avg_items FROM (SELECT COUNT(*) AS n FROM order_items GROUP BY order_id)",
+Which category has the highest return rate (returned orders / all orders containing that category)?,wrong,0.83,"SELECT
+    p.category,
+    COUNT(DISTINCT o.order_id) AS total_orders,
+    SUM(CASE WHEN o.status = 'returned' THEN 1 ELSE 0 END) AS returned_orders,
+    SUM(CASE WHEN o.status = 'returned' THEN 1 ELSE 0 END) * 1.0 / COUNT(DISTINCT o.order_id) AS return_rate
+FROM order_items oi
+JOIN products p      ON oi.product_id = p.product_id
+JOIN orders o        ON oi.order_id = o.order_id
+GROUP BY p.category
+ORDER BY return_rate DESC
+LIMIT 1;","SELECT p.category, ROUND(100.0*COUNT(DISTINCT CASE WHEN o.status='returned' THEN o.order_id END)/COUNT(DISTINCT o.order_id),2) AS return_rate_pct FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id GROUP BY p.category ORDER BY return_rate_pct DESC LIMIT 1",
+How many customers signed up in 2025?,correct,0.42,"SELECT COUNT(*) AS customer_count
+FROM customers
+WHERE strftime('%Y', signup_date) = '2025';","SELECT COUNT(*) AS signups FROM customers WHERE strftime('%Y', signup_date)='2025'",
+Total units sold of Electronics products in delivered orders,correct,0.61,"SELECT 
+    SUM(oi.quantity) AS total_units_sold
+FROM order_items AS oi
+JOIN orders AS o
+    ON oi.order_id = o.order_id
+JOIN products AS p
+    ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+  AND p.category = 'Electronics';",SELECT SUM(oi.quantity) AS units FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' AND p.category='Electronics',
+Customers who placed more than 10 orders,lenient,0.59,"SELECT 
+    c.customer_id,
+    c.name,
+    c.city,
+    COUNT(o.order_id) AS total_orders
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.customer_id, c.name, c.city
+HAVING COUNT(o.order_id) > 10
+ORDER BY total_orders DESC;","SELECT c.name, COUNT(*) AS orders FROM customers c JOIN orders o ON o.customer_id=c.customer_id GROUP BY c.customer_id HAVING COUNT(*)>10 ORDER BY orders DESC",
+"Revenue per category in each of the two years, delivered orders only",correct,0.72,"SELECT
+    strftime('%Y', o.order_date) AS year,
+    p.category,
+    SUM(oi.quantity * p.price) AS revenue
+FROM orders AS o
+JOIN order_items AS oi ON o.order_id = oi.order_id
+JOIN products AS p ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+GROUP BY year, p.category
+ORDER BY year, revenue DESC;","SELECT strftime('%Y', o.order_date) AS year, p.category, ROUND(SUM(oi.quantity*p.price),2) AS revenue FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY year, p.category ORDER BY year, p.category",
+Cheapest product in the Books category,lenient,0.37,"SELECT
+    product_id   AS product_id,
+    name         AS product_name,
+    price        AS product_price
+FROM products
+WHERE category = 'Books'
+ORDER BY price ASC
+LIMIT 1;","SELECT name, price FROM products WHERE category='Books' ORDER BY price ASC LIMIT 1",
+"What share of delivered revenue comes from Karachi customers, in percent?",correct,0.88,"SELECT 
+    ROUND(
+        SUM(CASE WHEN c.city = 'Karachi' THEN oi.quantity * p.price ELSE 0 END) 
+        * 100.0 / 
+        SUM(oi.quantity * p.price),
+        2
+    ) AS karachi_share_percent
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+JOIN products p ON oi.product_id = p.product_id
+JOIN customers c ON o.customer_id = c.customer_id
+WHERE o.status = 'delivered';","SELECT ROUND(100.0*SUM(CASE WHEN c.city='Karachi' THEN oi.quantity*p.price END)/SUM(oi.quantity*p.price),2) AS karachi_share_pct FROM customers c JOIN orders o ON o.customer_id=c.customer_id JOIN order_items oi ON oi.order_id=o.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered'",
+Number of distinct customers who bought each category in delivered orders,correct,0.51,"SELECT 
+    p.category AS category,
+    COUNT(DISTINCT o.customer_id) AS distinct_customers
+FROM order_items oi
+JOIN orders o ON oi.order_id = o.order_id
+JOIN products p ON oi.product_id = p.product_id
+WHERE o.status = 'delivered'
+GROUP BY p.category;","SELECT p.category, COUNT(DISTINCT o.customer_id) AS customers FROM order_items oi JOIN orders o ON o.order_id=oi.order_id JOIN products p ON p.product_id=oi.product_id WHERE o.status='delivered' GROUP BY p.category",
+Which day of the week (0=Sunday) has the most orders?,lenient,0.48,"SELECT 
+    CAST(strftime('%w', order_date) AS INTEGER) AS weekday,
+    COUNT(*) AS order_count
+FROM orders
+GROUP BY weekday
+ORDER BY order_count DESC
+LIMIT 1;","SELECT strftime('%w', order_date) AS weekday, COUNT(*) AS orders FROM orders GROUP BY weekday ORDER BY orders DESC LIMIT 1",
